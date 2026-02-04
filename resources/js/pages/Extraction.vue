@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, reactive, nextTick, computed } from 'vue'
 import { Head } from '@inertiajs/vue3'
-import { Button } from '@/components/ui/button'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import TeamTable from '@/components/TeamTable.vue'
+import { ref, reactive, nextTick, computed } from 'vue'
 import ExtractionForm from '@/components/ExtractionForm.vue'
+import TeamTable from '@/components/TeamTable.vue'
 import type { Player, Team } from '@/components/TeamTable.vue'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 
 interface ParsedData {
     header: {

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 
-const props = defineProps<{
+defineProps<{
     disabled: boolean
     isExtracting: boolean
 }>()
