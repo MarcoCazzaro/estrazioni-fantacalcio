@@ -17,10 +17,10 @@ const counts = defineModel<{ P: number; D: number; C: number; A: number }>('coun
 })
 
 const roleConfig = [
-    { key: 'P' as const, label: 'Portieri', min: 1, max: 3 },
-    { key: 'D' as const, label: 'Difensori', min: 1, max: 8 },
-    { key: 'C' as const, label: 'Centrocampisti', min: 1, max: 8 },
-    { key: 'A' as const, label: 'Attaccanti', min: 1, max: 6 },
+    { key: 'P' as const, label: 'Portieri', min: 0, max: 3 },
+    { key: 'D' as const, label: 'Difensori', min: 0, max: 8 },
+    { key: 'C' as const, label: 'Centrocampisti', min: 0, max: 8 },
+    { key: 'A' as const, label: 'Attaccanti', min: 0, max: 6 },
 ]
 
 const getOptions = (min: number, max: number): number[] => {

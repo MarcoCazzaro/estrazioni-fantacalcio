@@ -26,19 +26,11 @@ const props = defineProps<{
 }>()
 
 const roleOrder = ['P', 'D', 'C', 'A'] as const
-const roleLabels: Record<string, string> = {
-    P: 'Portieri',
-    D: 'Difensori',
-    C: 'Centrocampisti',
-    A: 'Attaccanti',
-}
 
-const playersByRole = computed(() => {
-    const grouped: Record<string, Player[]> = { P: [], D: [], C: [], A: [] }
-    for (const player of props.team.players) {
-        grouped[player.role].push(player)
-    }
-    return grouped
+const sortedPlayers = computed(() => {
+    return [...props.team.players].sort((a, b) => {
+        return roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role)
+    })
 })
 
 const isExtracted = (player: Player): boolean => {
@@ -51,15 +43,11 @@ const isFlickering = (playerIndex: number): boolean => {
     return props.flickeringIndices.includes(playerIndex)
 }
 
-const getPlayerIndex = (role: string, indexInRole: number): number => {
-    let index = 0
-    for (const r of roleOrder) {
-        if (r === role) {
-            return index + indexInRole
-        }
-        index += playersByRole.value[r].length
-    }
-    return index
+const roleColors: Record<string, string> = {
+    P: 'text-yellow-600 dark:text-yellow-400',
+    D: 'text-green-600 dark:text-green-400',
+    C: 'text-blue-600 dark:text-blue-400',
+    A: 'text-red-600 dark:text-red-400',
 }
 </script>
 
@@ -72,57 +60,43 @@ const getPlayerIndex = (role: string, indexInRole: number): number => {
             )
         "
     >
-        <div class="bg-muted/50 px-4 py-3 border-b">
+        <div class="bg-muted/50 px-3 py-2 border-b">
             <div class="flex items-center justify-between">
-                <h3 class="font-semibold text-lg">{{ team.name }}</h3>
-                <span class="text-sm text-muted-foreground">
-                    Crediti: {{ team.creditsRemaining }}
+                <h3 class="font-semibold text-sm truncate">{{ team.name }}</h3>
+                <span class="text-xs text-muted-foreground whitespace-nowrap ml-2">
+                    {{ team.creditsRemaining }}
                 </span>
             </div>
         </div>
 
-        <div class="p-4">
+        <div class="text-xs">
             <div
-                v-for="role in roleOrder"
-                :key="role"
-                class="mb-4 last:mb-0"
+                v-for="(player, idx) in sortedPlayers"
+                :key="`${player.name}-${idx}`"
+                :class="[
+                    'flex items-center px-2 py-1 border-b last:border-b-0 transition-all duration-300',
+                    isExtracted(player) && player.hasAsterisk
+                        ? 'bg-orange-100 dark:bg-orange-900/30 border-l-2 border-l-orange-400 dark:border-l-orange-600'
+                        : isExtracted(player)
+                          ? 'bg-violet-100 dark:bg-violet-900/30 border-l-2 border-l-violet-400 dark:border-l-violet-600'
+                          : isFlickering(idx)
+                            ? 'bg-cyan-100 dark:bg-cyan-900/30'
+                            : '',
+                ]"
             >
-                <h4 class="text-sm font-medium text-muted-foreground mb-2">
-                    {{ roleLabels[role] }}
-                </h4>
-                <div class="space-y-1">
-                    <div
-                        v-for="(player, idx) in playersByRole[role]"
-                        :key="`${player.name}-${idx}`"
-                        :class="[
-                            'flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all duration-300',
-                            isExtracted(player) && player.hasAsterisk
-                                ? 'bg-orange-100 dark:bg-orange-900/30 border-2 border-orange-400 dark:border-orange-600'
-                                : isExtracted(player)
-                                  ? 'bg-green-100 dark:bg-green-900/30 border-2 border-green-400 dark:border-green-600'
-                                  : isFlickering(getPlayerIndex(role, idx))
-                                    ? 'bg-blue-100 dark:bg-blue-900/30'
-                                    : 'bg-muted/30 hover:bg-muted/50',
-                        ]"
-                    >
-                        <div class="flex items-center gap-2">
-                            <span
-                                v-if="player.hasAsterisk"
-                                class="text-orange-500 font-bold"
-                                title="Giocatore non più in campionato"
-                            >
-                                *
-                            </span>
-                            <span :class="{ 'font-medium': isExtracted(player) }">
-                                {{ player.name }}
-                            </span>
-                        </div>
-                        <div class="flex items-center gap-3 text-muted-foreground">
-                            <span>{{ player.team }}</span>
-                            <span class="w-8 text-right">{{ player.cost }}</span>
-                        </div>
-                    </div>
-                </div>
+                <span :class="['w-4 font-bold shrink-0', roleColors[player.role]]">{{ player.role }}</span>
+                <span
+                    :class="[
+                        'flex-1 truncate',
+                        isExtracted(player) ? 'font-medium' : '',
+                        player.hasAsterisk ? 'text-orange-600 dark:text-orange-400' : ''
+                    ]"
+                    :title="player.hasAsterisk ? `${player.name} (non più in campionato)` : player.name"
+                >
+                    {{ player.name }}{{ player.hasAsterisk ? '*' : '' }}
+                </span>
+                <span class="w-8 text-center text-muted-foreground shrink-0">{{ player.team }}</span>
+                <span class="w-6 text-right text-muted-foreground shrink-0">{{ player.cost }}</span>
             </div>
         </div>
     </div>

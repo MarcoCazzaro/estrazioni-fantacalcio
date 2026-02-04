@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, nextTick } from 'vue'
+import { ref, reactive, nextTick, computed } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -23,9 +23,9 @@ const error = ref<string | null>(null)
 const parsedData = ref<ParsedData | null>(null)
 
 const extractionCounts = reactive({
-    P: 1,
-    D: 3,
-    C: 3,
+    P: 0,
+    D: 2,
+    C: 2,
     A: 1,
 })
 
@@ -88,6 +88,11 @@ const extractPlayers = (team: Team, counts: typeof extractionCounts): Player[] =
     const result: Player[] = []
 
     for (const role of ['P', 'D', 'C', 'A'] as const) {
+        // Skip role if count is 0
+        if (counts[role] === 0) {
+            continue
+        }
+
         const rolePlayers = team.players.filter((p) => p.role === role)
         const forced = rolePlayers.filter((p) => p.hasAsterisk)
         const available = rolePlayers.filter((p) => !p.hasAsterisk)
@@ -174,6 +179,53 @@ const setTeamRef = (teamName: string, el: HTMLElement | null) => {
     if (el) {
         teamRefs.value.set(teamName, el)
     }
+}
+
+const showCopiedMessage = ref(false)
+
+const recapText = computed(() => {
+    if (!parsedData.value || extractedByTeam.value.size === 0) {
+        return ''
+    }
+
+    const lines: string[] = []
+
+    for (const team of parsedData.value.teams) {
+        const extracted = extractedByTeam.value.get(team.name)
+        if (!extracted || extracted.length === 0) {
+            continue
+        }
+
+        lines.push(`*${team.name}*`)
+        for (const player of extracted) {
+            const asterisk = player.hasAsterisk ? '*' : ''
+            lines.push(`${player.role} | ${asterisk}${player.name}${asterisk} | ${player.team} | ${player.cost}`)
+        }
+        lines.push('')
+    }
+
+    return lines.join('\n').trim()
+})
+
+const recapTextarea = ref<HTMLTextAreaElement | null>(null)
+
+const copyRecap = () => {
+    if (!recapText.value || !recapTextarea.value) return
+
+    recapTextarea.value.select()
+    recapTextarea.value.setSelectionRange(0, 99999)
+
+    try {
+        document.execCommand('copy')
+        showCopiedMessage.value = true
+        setTimeout(() => {
+            showCopiedMessage.value = false
+        }, 2000)
+    } catch (err) {
+        console.error('Failed to copy:', err)
+    }
+
+    window.getSelection()?.removeAllRanges()
 }
 </script>
 
@@ -279,7 +331,7 @@ const setTeamRef = (teamName: string, el: HTMLElement | null) => {
             <section v-if="parsedData" class="space-y-6">
                 <h2 class="font-semibold text-xl">Squadre</h2>
 
-                <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
                     <div
                         v-for="team in parsedData.teams"
                         :key="team.name"
@@ -300,7 +352,7 @@ const setTeamRef = (teamName: string, el: HTMLElement | null) => {
                 <h3 class="font-semibold mb-3">Legenda</h3>
                 <div class="flex flex-wrap gap-4 text-sm">
                     <div class="flex items-center gap-2">
-                        <div class="w-4 h-4 rounded bg-green-100 border-2 border-green-400 dark:bg-green-900/30 dark:border-green-600" />
+                        <div class="w-4 h-4 rounded bg-violet-100 border-2 border-violet-400 dark:bg-violet-900/30 dark:border-violet-600" />
                         <span>Giocatore estratto</span>
                     </div>
                     <div class="flex items-center gap-2">
@@ -308,6 +360,29 @@ const setTeamRef = (teamName: string, el: HTMLElement | null) => {
                         <span>Giocatore forzato (non più in campionato)</span>
                     </div>
                 </div>
+            </section>
+
+            <!-- WhatsApp Recap -->
+            <section v-if="recapText" class="bg-card rounded-xl border shadow-sm p-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-semibold">Riepilogo per WhatsApp</h3>
+                    <span
+                        v-if="showCopiedMessage"
+                        class="text-sm text-green-600 dark:text-green-400 animate-pulse"
+                    >
+                        Copiato!
+                    </span>
+                </div>
+                <p class="text-sm text-muted-foreground mb-3">
+                    Clicca sul testo per copiarlo negli appunti
+                </p>
+                <textarea
+                    ref="recapTextarea"
+                    readonly
+                    :value="recapText"
+                    class="w-full h-64 p-4 rounded-md border border-input bg-background text-sm font-mono cursor-pointer hover:border-ring focus:outline-none focus:border-ring focus:ring-ring/50 focus:ring-[3px] transition-colors"
+                    @click="copyRecap"
+                />
             </section>
         </main>
 
