@@ -26,3 +26,13 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Laravel Boost (auto-generated)
+/.claude
+/.ai
+/.cursor
+/CLAUDE.md
+/AGENTS.md
+/COPILOT.md
+/.mcp.json
+/boost.json
